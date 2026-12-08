@@ -28,6 +28,7 @@
 #include <linux/pm.h>
 
 #include <linux/dma-heap.h>
+#include <linux/mm/emem.h>
 #include <linux/mutex.h>
 
 #include "sprd_iommu_sysfs.h"

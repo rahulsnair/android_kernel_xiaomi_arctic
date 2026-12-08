@@ -1899,6 +1899,10 @@ static void tipc_virtio_remove(struct virtio_device *vdev)
 	vds->vdev = NULL;
 }
 
+#ifndef VIRTIO_ID_TRUSTY_IPC
+#define VIRTIO_ID_TRUSTY_IPC		13
+#endif
+
 static struct virtio_device_id tipc_virtio_id_table[] = {
 	{ VIRTIO_ID_TRUSTY_IPC, VIRTIO_DEV_ANY_ID },
 	{ 0 },

@@ -7,6 +7,7 @@
 #include <linux/compat.h>
 #include <linux/dma-buf.h>
 #include <linux/dma-heap.h>
+#include <linux/mm/emem.h>
 #include <linux/dma-mapping.h>
 #include <linux/dma-map-ops.h>
 #include <linux/export.h>

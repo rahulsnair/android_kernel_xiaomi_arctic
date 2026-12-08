@@ -54,6 +54,7 @@ ums9230-4h10-overlay.dtbo-base := ums9230-base.dtb
 ums9230-4h10-go-overlay.dtbo-base := ums9230-base.dtb
 ums9230-6h10-overlay.dtbo-base := ums9230-base.dtb
 arctic-overlay.dtbo-base := ums9230-base.dtb
+DTC_FLAGS_ums9230-base := -@
 uis7863-6h10-overlay.dtbo-base := ums9230-base.dtb
 uis7865-6h10-overlay.dtbo-base := ums9230-base.dtb
 ums9230-6h10-umb9230s-overlay.dtbo-base := ums9230-base.dtb
@@ -133,5 +134,6 @@ dtb-$(CONFIG_ARCH_SPRD) += sc9836-openphone.dtb \
 			arctic-overlay.dtbo
 
 arctic-overlay.dtbo-base := ums9230-base.dtb
+DTC_FLAGS_ums9230-base := -@
 
 endif #//BSP_BUILD_DT_OVERLAY

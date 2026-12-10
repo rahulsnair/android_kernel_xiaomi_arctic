@@ -198,9 +198,8 @@ static void ufs_sprd_vh_compl_cmd(void *data,
 		else if (lrbp->command_type == UTP_CMD_TYPE_DEV_MANAGE ||
 			 lrbp->command_type == UTP_CMD_TYPE_UFS_STORAGE)
 			ufshcd_common_trace(hba, UFS_TRACE_DEV_COMPLETED, &lrbp->task_tag);
+		ufs_sprd_perf_trace(hba, lrbp);
 	}
-
-	ufs_sprd_perf_trace(hba, lrbp);
 }
 
 static void ufs_sprd_vh_send_tm_cmd(void *data, struct ufs_hba *hba,

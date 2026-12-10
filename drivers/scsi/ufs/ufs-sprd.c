@@ -6,6 +6,8 @@
  *
  */
 
+#include <linux/cpumask.h>
+#include <linux/interrupt.h>
 #include <linux/irqreturn.h>
 #include <linux/mfd/syscon.h>
 #include <linux/of.h>
@@ -310,6 +312,8 @@ static int ufs_sprd_probe(struct platform_device *pdev)
 	}
 
 	hba = platform_get_drvdata(pdev);
+	if (hba && hba->irq > 0 && cpu_online(1))
+		irq_set_affinity(hba->irq, cpumask_of(1));
 	ufs_sprd_rpmb_add(hba);
 	sprd_ufs_proc_init(hba);
 	ufs_sprd_sysfs_add_health_device_nodes(hba);

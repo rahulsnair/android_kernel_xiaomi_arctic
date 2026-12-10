@@ -8,6 +8,7 @@
 #include <linux/seq_file.h>
 #include <linux/workqueue.h>
 #include <linux/kprobes.h>
+#include <linux/mutex.h>
 #include <linux/timekeeping.h>
 #include <linux/blkdev.h>
 #include <linux/kernel.h>
@@ -24,10 +25,10 @@ static unsigned long collision_count;
 static struct sprd_task task_buffer;
 static struct sprd_task io_data;
 static struct proc_dir_entry *iomonitor_dir;
+static DEFINE_MUTEX(iomonitor_lock);
+static bool kp_registered;
 
-static struct kprobe sprd_vfs_write_kp = {
-	.symbol_name	= "generic_perform_write",
-};
+static struct kprobe sprd_vfs_write_kp;
 
 static int sort_column(const void *obj1, const void *obj2)
 {
@@ -123,11 +124,44 @@ static int sprd_iomonitor_enable_open(struct inode *inode, struct file *file)
 	return single_open(file, sprd_iomonitor_enable_show, inode->i_private);
 }
 
+static void sprd_write_monitor(struct kprobe *p, struct pt_regs *regs,
+			       unsigned long flags);
+
+static int sprd_iomonitor_register_kp(void)
+{
+	int ret;
+
+	if (kp_registered)
+		return 0;
+
+	memset(&sprd_vfs_write_kp, 0, sizeof(sprd_vfs_write_kp));
+	sprd_vfs_write_kp.symbol_name = "generic_perform_write";
+	sprd_vfs_write_kp.post_handler = sprd_write_monitor;
+	ret = register_kprobe(&sprd_vfs_write_kp);
+	if (ret < 0) {
+		pr_err("io_monitor: register_kprobe failed, returned %d\n", ret);
+		return ret;
+	}
+	kp_registered = true;
+
+	return 0;
+}
+
+static void sprd_iomonitor_unregister_kp(void)
+{
+	if (!kp_registered)
+		return;
+
+	unregister_kprobe(&sprd_vfs_write_kp);
+	kp_registered = false;
+}
+
 static ssize_t sprd_iomonitor_enable_write(struct file *file,
 					   const char __user *buffer, size_t count, loff_t *pos)
 {
 	char val;
 	unsigned int new_enable;
+	int ret = 0;
 
 	if (!count)
 		return count;
@@ -142,13 +176,22 @@ static ssize_t sprd_iomonitor_enable_write(struct file *file,
 	else
 		new_enable = 1;
 
+	mutex_lock(&iomonitor_lock);
 	if (new_enable != iomonitor_enable) {
-		if (!iomonitor_enable)
-			last_monitor_jiffies = jiffies;
-		iomonitor_enable = new_enable;
+		if (new_enable) {
+			ret = sprd_iomonitor_register_kp();
+			if (!ret) {
+				last_monitor_jiffies = jiffies;
+				iomonitor_enable = 1;
+			}
+		} else {
+			iomonitor_enable = 0;
+			sprd_iomonitor_unregister_kp();
+		}
 	}
+	mutex_unlock(&iomonitor_lock);
 
-	return count;
+	return ret ? ret : count;
 }
 
 static const struct proc_ops proc_enable_operations = {
@@ -294,21 +337,19 @@ end:
 
 static void sprd_iomonitor_exit(void)
 {
+	mutex_lock(&iomonitor_lock);
+	iomonitor_enable = 0;
+	sprd_iomonitor_unregister_kp();
+	mutex_unlock(&iomonitor_lock);
 	kfree(task_buffer.taskio_list);
+	task_buffer.taskio_list = NULL;
 	kfree(io_data.taskio_list);
-	unregister_kprobe(&sprd_vfs_write_kp);
+	io_data.taskio_list = NULL;
 }
 
 static int sprd_iomonitor_init(void)
 {
 	int ret;
-
-	sprd_vfs_write_kp.post_handler = sprd_write_monitor;
-	ret = register_kprobe(&sprd_vfs_write_kp);
-	if (ret < 0) {
-		pr_err("io_monitor: register_kprobe failed, returned %d\n", ret);
-		return ret;
-	}
 
 	task_buffer.taskio_list = kzalloc(sizeof(struct sprd_task_io_info)
 					  * PID_HASH_LEGNTH, GFP_KERNEL);

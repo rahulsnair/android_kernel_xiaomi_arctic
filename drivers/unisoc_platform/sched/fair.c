@@ -1593,6 +1593,7 @@ static void cfs_binder_vip_task_set(void *data, struct task_struct *task,
 	}
 }
 
+#ifdef CONFIG_UNISOC_CPU_NETLINK
 void check_parent_vip_status(struct task_struct *tsk)
 {
 	pid_t pid = tsk->pid, tgid = tsk->tgid;
@@ -1620,6 +1621,7 @@ void check_parent_vip_status(struct task_struct *tsk)
 unlock:
 	rcu_read_unlock();
 }
+#endif /* CONFIG_UNISOC_CPU_NETLINK */
 
 #else
 static inline void cfs_check_preempt_wakeup(void *data, struct rq *rq, struct task_struct *p,

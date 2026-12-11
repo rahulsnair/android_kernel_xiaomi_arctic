@@ -24,7 +24,7 @@
 #include <linux/power/charger-manager.h>
 #include "xm_dfx_chg.h"
 
-#define XM_SMART_LOG_LEVER		2
+#define XM_SMART_LOG_LEVER		1
 
 #define lc_err(fmt, ...)     \
 do {                                    \

@@ -83,8 +83,12 @@ static int shub_send_data(struct shub_data *sensor, u8 *buf, u32 len)
 					msecs_to_jiffies(timeout));
 		if (nwrite > 0)
 			sent_len += nwrite;
-		if (nwrite < len || nwrite < 0)
+		if (nwrite < 0 || (sent_len < len && nwrite == 0))
 			dev_err(&sensor->sensor_pdev->dev,
+				"nwrite=%d,len=%d,sent_len=%d,timeout=%dms\n",
+				nwrite, len, sent_len, timeout);
+		else if (sent_len < len)
+			dev_dbg(&sensor->sensor_pdev->dev,
 				"nwrite=%d,len=%d,sent_len=%d,timeout=%dms\n",
 				nwrite, len, sent_len, timeout);
 		/* only handle boot exception */
